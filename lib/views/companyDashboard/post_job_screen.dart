@@ -1,12 +1,19 @@
 import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:r_dotted_line_border/r_dotted_line_border.dart';
+import 'package:search_kare/api/url.dart';
+import 'package:search_kare/helper/preferences.dart';
+import 'package:search_kare/models/post_details_model.dart';
+import 'package:search_kare/routs/arguments.dart';
+import 'package:search_kare/services/api_services.dart';
 import 'package:search_kare/utils/app_color.dart';
 import 'package:search_kare/utils/app_sizes.dart';
 import 'package:search_kare/utils/app_text_style.dart';
 import 'package:search_kare/utils/screen_utils.dart';
+import 'package:search_kare/utils/show_toast.dart';
 import 'package:search_kare/utils/validation_mixin.dart';
 import 'package:search_kare/widget/app_button.dart';
 import 'package:search_kare/widget/app_text_field.dart';
@@ -15,7 +22,8 @@ import 'package:search_kare/widget/drawer_widget.dart';
 import 'package:search_kare/widget/scrollview.dart';
 
 class PostJobScreen extends StatefulWidget {
-  const PostJobScreen({Key? key}) : super(key: key);
+  final SendArguments? arguments;
+  const PostJobScreen({Key? key, this.arguments}) : super(key: key);
 
   @override
   State<PostJobScreen> createState() => _PostJobScreenState();
@@ -91,7 +99,30 @@ class _PostJobScreenState extends State<PostJobScreen> with ValidationMixin {
                   ),
                 ),
                 SizedBoxH28(),
-                AppButton(title: 'Post', onPressed: () {})
+                AppButton(
+                    title: 'Post',
+                    onPressed: () async {
+                      if (_formKey.currentState?.validate() ?? false) {
+                        if (selectedDocument?.path == null) {
+                          showToast("Upload your post image");
+                        } else {
+                          var mediaFile = await MultipartFile.fromFile(
+                              selectedDocument!.path);
+                          print("media File :=${selectedDocument!.path}");
+                          print("media File :=${mediaFile}");
+                          FormData data() {
+                            return FormData.fromMap({
+                              "loginid": preferences.loginId,
+                              'title': _title.text.trim(),
+                              "desc": _des.text.trim(),
+                              "media": mediaFile,
+                            });
+                          }
+
+                          ApiService().addJob(context, data: data());
+                        }
+                      }
+                    })
               ],
             )));
   }
